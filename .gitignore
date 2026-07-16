@@ -1,0 +1,21 @@
+# Build and Target directories
+build/
+bin/
+target/
+out/
+
+# Eclipse IDE files and metadata
+.settings/
+.project
+.classpath
+.metadata/
+*.tmp
+*.bak
+
+# Temporary / Local Configuration Files
+*.local
+*.properties.local
+
+# OS files
+Thumbs.db
+.DS_Store

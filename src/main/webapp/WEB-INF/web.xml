@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<web-app xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+         xmlns="http://xmlns.jcp.org/xml/ns/javaee" 
+         xsi:schemaLocation="http://xmlns.jcp.org/xml/ns/javaee http://xmlns.jcp.org/xml/ns/javaee/web-app_4_0.xsd" 
+         id="WebApp_ID" 
+         version="4.0">
+  
+  <display-name>BrewBite Cafe Menu Management</display-name>
+  
+  <welcome-file-list>
+    <welcome-file>index.html</welcome-file>
+  </welcome-file-list>
+  
+  <!-- Global Database Configuration Context Parameters -->
+  <context-param>
+    <description>MySQL JDBC Driver Class</description>
+    <param-name>Driver</param-name>
+    <param-value>com.mysql.cj.jdbc.Driver</param-value>
+  </context-param>
+  
+  <context-param>
+    <description>Database Connection URL</description>
+    <param-name>url</param-name>
+    <param-value>jdbc:mysql://localhost:3306/chaiSutta_db</param-value>
+  </context-param>
+  
+  <context-param>
+    <description>Database Username</description>
+    <param-name>user</param-name>
+    <param-value>root</param-value>
+  </context-param>
+  
+  <context-param>
+    <description>Database Password</description>
+    <param-name>pass</param-name>
+    <param-value>tiger@2001</param-value>
+  </context-param>
+
+  <!-- Login Servlet -->
+  <servlet>
+    <servlet-name>LogInServlet</servlet-name>
+    <servlet-class>com.menuServlet.LogIn</servlet-class>
+  </servlet>
+  <servlet-mapping>
+    <servlet-name>LogInServlet</servlet-name>
+    <url-pattern>/login-auth</url-pattern>
+  </servlet-mapping>
+
+  <!-- Sign Up Servlet -->
+  <servlet>
+    <servlet-name>SignUpServlet</servlet-name>
+    <servlet-class>com.menuServlet.SignUpServlet</servlet-class>
+  </servlet>
+  <servlet-mapping>
+    <servlet-name>SignUpServlet</servlet-name>
+    <url-pattern>/signup</url-pattern>
+  </servlet-mapping>
+
+  <!-- Logout Servlet -->
+  <servlet>
+    <servlet-name>LogoutServlet</servlet-name>
+    <servlet-class>com.menuServlet.LogoutServlet</servlet-class>
+  </servlet>
+  <servlet-mapping>
+    <servlet-name>LogoutServlet</servlet-name>
+    <url-pattern>/logout</url-pattern>
+  </servlet-mapping>
+
+  <!-- View/Search Dashboard Servlet -->
+  <servlet>
+    <servlet-name>ShowMenuServlet</servlet-name>
+    <servlet-class>com.menuServlet.ShowMenu</servlet-class>
+  </servlet>
+  <servlet-mapping>
+    <servlet-name>ShowMenuServlet</servlet-name>
+    <url-pattern>/view-menu</url-pattern>
+  </servlet-mapping>
+
+  <!-- Add Dish Servlet -->
+  <servlet>
+    <servlet-name>MenuServlet</servlet-name>
+    <servlet-class>com.menuServlet.MenuServlet</servlet-class>
+  </servlet>
+  <servlet-mapping>
+    <servlet-name>MenuServlet</servlet-name>
+    <url-pattern>/insert-menu</url-pattern>
+  </servlet-mapping>
+
+  <!-- Delete Dish Servlet -->
+  <servlet>
+    <servlet-name>DeleteMenuServlet</servlet-name>
+    <servlet-class>com.menuServlet.DeleteMenuServlet</servlet-class>
+  </servlet>
+  <servlet-mapping>
+    <servlet-name>DeleteMenuServlet</servlet-name>
+    <url-pattern>/delete-menu</url-pattern>
+  </servlet-mapping>
+
+</web-app>

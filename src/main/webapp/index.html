@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BrewBite - Admin Login</title>
+    <!-- Google Fonts: Outfit and Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            /* Warm coffee-themed gradient background */
+            background: linear-gradient(135deg, #fdfbf7 0%, #eddcd2 50%, #ddb892 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Ambient floating circles for depth */
+        body::before, body::after {
+            content: '';
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            border-radius: 50%;
+            z-index: 1;
+            filter: blur(80px);
+        }
+        body::before {
+            background-color: rgba(221, 184, 146, 0.4);
+            top: -10%;
+            left: -10%;
+        }
+        body::after {
+            background-color: rgba(176, 137, 104, 0.3);
+            bottom: -10%;
+            right: -10%;
+        }
+
+        .login-wrapper {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 420px;
+        }
+
+        /* Glassmorphism Card Container */
+        .login-card {
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            padding: 40px 30px;
+            border-radius: 24px;
+            box-shadow: 0 20px 40px rgba(127, 85, 57, 0.12);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .login-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 25px 50px rgba(127, 85, 57, 0.18);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .logo {
+            font-size: 32px;
+            font-weight: 700;
+            font-family: 'Outfit', sans-serif;
+            color: #7f5539;
+            letter-spacing: -0.5px;
+            margin-bottom: 8px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .logo-icon {
+            display: inline-block;
+            transform: rotate(-10deg);
+        }
+
+        .subtitle {
+            font-size: 14px;
+            color: #7f5539;
+            opacity: 0.8;
+            font-weight: 400;
+        }
+
+        .form-group {
+            margin-bottom: 22px;
+            position: relative;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: #7f5539;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .input-container {
+            position: relative;
+        }
+
+        .input-container input {
+            width: 100%;
+            padding: 14px 16px;
+            font-size: 15px;
+            color: #3f2f25;
+            background: rgba(255, 255, 255, 0.6);
+            border: 1px solid rgba(127, 85, 57, 0.2);
+            border-radius: 12px;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        .input-container input::placeholder {
+            color: #a68a75;
+            opacity: 0.7;
+        }
+
+        .input-container input:focus {
+            background: #fff;
+            border-color: #7f5539;
+            box-shadow: 0 0 0 4px rgba(127, 85, 57, 0.1);
+        }
+
+        button.btn-login {
+            width: 100%;
+            padding: 14px;
+            background: #7f5539;
+            color: #fff;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(127, 85, 57, 0.3);
+            transition: all 0.2s ease;
+            margin-top: 10px;
+        }
+
+        button.btn-login:hover {
+            background: #6f482f;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(127, 85, 57, 0.4);
+        }
+
+        button.btn-login:active {
+            transform: translateY(1px);
+            box-shadow: 0 2px 8px rgba(127, 85, 57, 0.3);
+        }
+
+        /* Error/Status Toast Notifications */
+        .toast {
+            display: none;
+            background: rgba(230, 57, 70, 0.1);
+            border: 1px solid rgba(230, 57, 70, 0.3);
+            color: #e63946;
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 14px;
+            line-height: 1.4;
+            margin-bottom: 24px;
+            animation: fadeIn 0.4s ease forwards;
+        }
+
+        .toast.success {
+            background: rgba(40, 167, 69, 0.1);
+            border: 1px solid rgba(40, 167, 69, 0.3);
+            color: #28a745;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .footer-text {
+            text-align: center;
+            margin-top: 24px;
+            font-size: 12px;
+            color: #7f5539;
+            opacity: 0.6;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="login-wrapper">
+        <div class="login-card">
+            
+            <div class="header">
+                <div class="logo">
+                    <span class="logo-icon">☕</span>BrewBite
+                </div>
+                <div class="subtitle">Cafe Menu Administration Dashboard</div>
+            </div>
+
+            <!-- Dynamic Error/Status Message Container -->
+            <div id="statusToast" class="toast"></div>
+
+            <form action="login-auth" method="post">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <div class="input-container">
+                        <input type="text" id="username" name="username" placeholder="Enter username" required autocomplete="username">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <div class="input-container">
+                        <input type="password" id="password" name="password" placeholder="Enter password" required autocomplete="current-password">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-login">Sign In</button>
+            </form>
+
+            <div class="footer-text">
+                Don't have an account? <a href="signup.html" style="color: #7f5539; font-weight: 600; text-decoration: none; border-bottom: 1px solid rgba(127, 85, 57, 0.4); padding-bottom: 2px;">Sign Up</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Read URL query parameters to show errors/messages dynamically
+        document.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            const toast = document.getElementById('statusToast');
+            
+            if (params.has('error')) {
+                const errorCode = params.get('error');
+                toast.style.display = 'block';
+                toast.classList.remove('success');
+
+                if (errorCode === 'invalid') {
+                    toast.innerText = '✖ Invalid username or password. Please try again.';
+                } else if (errorCode === 'unauthorized') {
+                    toast.innerText = '⚠️ Access Denied. Please log in first.';
+                } else if (errorCode === 'expired') {
+                    toast.innerText = '🕒 Your session has expired. Please sign in again.';
+                } else {
+                    toast.innerText = '✖ An error occurred during authentication.';
+                }
+            } else if (params.has('message')) {
+                const messageCode = params.get('message');
+                toast.style.display = 'block';
+                toast.classList.add('success');
+
+                if (messageCode === 'loggedout') {
+                    toast.innerText = '✔ You have successfully logged out.';
+                } else if (messageCode === 'registered') {
+                    toast.innerText = '✔ Account created successfully! Please log in.';
+                }
+            }
+        });
+    </script>
+</body>
+</html>
