@@ -1,5 +1,7 @@
 # BrewBite - Café Menu Management System
 
+![BrewBite Banner](screenshots/banner.png)
+
 [![Java](https://img.shields.io/badge/Java-21-orange?logo=java)](https://www.oracle.com/java/)
 [![Servlet](https://img.shields.io/badge/Servlet%20API-4.0-blue?logo=jakarta)](https://tomcat.apache.org/)
 [![Database](https://img.shields.io/badge/MySQL-8.0+-blue?logo=mysql&logoColor=white)](https://www.mysql.com/)
@@ -20,6 +22,16 @@ A secure, modern, and beautiful administration dashboard for managing a café me
 *   **Robust Session Management**: Secure Logout servlet to cleanly invalidate sessions and prevent back-button access.
 *   **Post/Redirect/Get (PRG) Pattern**: Prevents duplicate database submissions on browser refresh.
 *   **Clean Database Architecture**: Dynamic credentials and URLs loaded globally via `web.xml` context-parameters.
+
+---
+
+## 📸 Application Preview
+
+Here are some previews of the BrewBite Café Dashboard in action:
+
+| Login Interface | Sign Up Interface |
+| :---: | :---: |
+| ![Login Page](screenshots/login.png) | ![Sign Up Page](screenshots/signup.png) |
 
 ---
 
