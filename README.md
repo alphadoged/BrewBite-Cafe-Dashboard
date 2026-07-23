@@ -1,4 +1,4 @@
-# BrewBite - Café Menu Management System
+# BrewBite - Café Menu & Order Management System
 
 ![BrewBite Banner](screenshots/banner.png)
 
@@ -7,21 +7,26 @@
 [![Database](https://img.shields.io/badge/MySQL-8.0+-blue?logo=mysql&logoColor=white)](https://www.mysql.com/)
 [![Tomcat](https://img.shields.io/badge/Apache%20Tomcat-9.0-red?logo=apachetomcat)](https://tomcat.apache.org/)
 
-A secure, modern, and beautiful administration dashboard for managing a café menu. Built using **Java Servlets (J2EE)**, **JDBC**, and **MySQL**, featuring full CRUD operations, session-based authentication, price-range search filtering, and modern responsive glassmorphism designs.
+A secure, modern, and beautiful administration dashboard for managing a café menu and processing kitchen orders. Built using **Java Servlets (J2EE)**, **JDBC**, and **MySQL**, featuring a full CRUD lifecycle, J2EE Filters for authentication and traffic logging, modular servlet inclusions via `RequestDispatcher`, application-wide parameters, and modern responsive glassmorphism designs.
 
 ---
 
 ## 🌟 Key Features
 
-*   **Secure Admin Login**: Protected dashboard via Servlet-managed `HttpSession`. Unauthenticated users are safely redirected to the login portal with visual error warnings.
-*   **Menu Dashboard (Read)**: View all menu items in a modern, responsive administrative table styled with custom CSS gradients and hover effects.
-*   **Interactive Dish Management (Create & Delete)**:
-    *   **Inline Add Form**: Add dishes (Item Name, Price, Description) directly from the dashboard.
-    *   **One-Click Delete**: Clean database deletion for outdated or unavailable items.
-*   **Search Filter (Price Range)**: Dynamic JDBC queries filtering items in real-time between a minimum and maximum price range.
-*   **Robust Session Management**: Secure Logout servlet to cleanly invalidate sessions and prevent back-button access.
-*   **Post/Redirect/Get (PRG) Pattern**: Prevents duplicate database submissions on browser refresh.
-*   **Clean Database Architecture**: Dynamic credentials and URLs loaded globally via `web.xml` context-parameters.
+*   **Centralized Security Filter**: Secured dashboard and administrative routes via a global servlet `Filter`. Unauthenticated requests are automatically intercepted and forwarded to the login screen with warning flags.
+*   **Menu Dashboard (Read)**: Displays all menu items in a responsive grid, styled with custom CSS gradients and subtle hover transitions.
+*   **Menu Management (Create, Update & Delete)**:
+    *   **Inline Add Form**: Add dishes (Item Name, Price, Description) directly from the panel.
+    *   **Interactive Edit Form**: Edit existing menu item details on a pre-populated form card.
+    *   **One-Click Delete**: Clean, cascaded database deletions for discontinued menu selections.
+*   **Real-time Menu Insights**: Side-panel statistics widget displaying total item count, average menu price, and premium items dynamically calculated from the database.
+*   **Kitchen Order Simulator & Management**:
+    *   **Place simulated orders**: Create active customer orders with custom quantities.
+    *   **Active orders list**: Displays incoming orders with real-time status badges (`PENDING` / `COMPLETED`).
+    *   **Process orders**: Mark orders as completed or cancel/delete them from the database queue.
+*   **Branding & Traffic Metrics**: Displays custom café branding loaded dynamically from context parameters, alongside a global traffic counter tracking all system hits.
+*   **Price Filter**: Dynamic JDBC query filtering items in real-time between minimum and maximum prices.
+*   **Post/Redirect/Get (PRG) Pattern**: Prevents duplicate database submissions on browser refreshes.
 
 ---
 
@@ -35,12 +40,19 @@ Here are some previews of the BrewBite Café Dashboard in action:
 
 ---
 
-## 🛠️ Tech Stack & Design
+## 🛠️ J2EE Core Concepts Utilized
 
-*   **Backend**: Java EE Servlet API (version 4.0), JDBC.
-*   **Database**: MySQL Community Server.
-*   **Frontend**: HTML5, Vanilla CSS3 (custom layouts, warm gradient accents, glassmorphic containers).
-*   **Fonts**: *Inter* and *Outfit* loaded via Google Fonts.
+1.  **`Filter` (Servlet Filter)**:
+    *   `AuthFilter`: Centralizes session checks. Intercepts secure routes and forwards unauthorized users.
+    *   `RequestLoggingFilter`: Intercepts all traffic, logs request details to the server console, and updates a global counter.
+2.  **`ServletContext`**:
+    *   Used to read global application-wide configuration parameters.
+    *   Utilized as an application-scope state container to track the global visitor hit counter (`requestCount`) across all sessions.
+3.  **`context-param`**:
+    *   Defined globally in `web.xml` for centralizing database connection details (`Driver`, `url`, `user`, `pass`) and cafe specifications (`cafeName`, `supportEmail`).
+4.  **`RequestDispatcher`**:
+    *   `forward()`: Used in filters to route unauthorized requests to the login page.
+    *   `include()`: Used in `ShowMenu` to embed outputs from the statistics engine (`/stats`) and the active orders queue (`/orders`) inside a single, modular dashboard layout.
 
 ---
 
@@ -61,7 +73,18 @@ CREATE TABLE IF NOT EXISTS menu (
     description TEXT
 );
 
--- 3. (Optional) Seed some initial items
+-- 3. Create the orders table
+CREATE TABLE IF NOT EXISTS orders (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    item_id INT NOT NULL,
+    quantity INT DEFAULT 1,
+    customer_name VARCHAR(100) NOT NULL,
+    order_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    status VARCHAR(50) DEFAULT 'Pending',
+    FOREIGN KEY (item_id) REFERENCES menu(id) ON DELETE CASCADE
+);
+
+-- 4. Seed some initial items
 INSERT INTO menu (Item, price, description) VALUES
 ('Classic Ginger Chai', 30, 'Warm milk tea brewed with fresh grated ginger.'),
 ('Elaichi Cardamom Tea', 35, 'Fragrant tea infused with freshly ground cardamom.'),
@@ -101,7 +124,7 @@ INSERT INTO menu (Item, price, description) VALUES
 4.  **Run the Server**:
     *   Ensure Apache Tomcat v9.0 is configured in Eclipse.
     *   Right-click the project folder -> `Run As` -> `Run on Server`.
-    *   Navigate to `http://localhost:8080/Menu/` in your browser.
+    *   Navigate to `http://localhost:8081/Menu/` in your browser. (Note: Port configuration may vary. If Tomcat is configured for port 8081, use `http://localhost:8081/Menu/`).
 
 ---
 
@@ -117,16 +140,24 @@ INSERT INTO menu (Item, price, description) VALUES
 │   └── main/
 │       ├── java/
 │       │   └── com/menuServlet/
-│       │       ├── LogIn.java              # Validates login and creates session
-│       │       ├── LogoutServlet.java      # Invalidates session
-│       │       ├── MenuServlet.java        # Handles DB inserts (Create)
-│       │       ├── ShowMenu.java           # Dashboard viewer with filters (Read)
-│       │       └── DeleteMenuServlet.java  # Deletes menu items (Delete)
+│       │       ├── AuthFilter.java             # Enforces login status on secure endpoints (Filter)
+│       │       ├── RequestLoggingFilter.java   # Global hit logging and counter engine (Filter)
+│       │       ├── LogIn.java                  # Validates login and creates session
+│       │       ├── SignUpServlet.java          # Handles user signup and db registration
+│       │       ├── LogoutServlet.java          # Invalidate sessions cleanly
+│       │       ├── ShowMenu.java               # Dashboard view controller (Read / Inclusions)
+│       │       ├── MenuServlet.java            # Adds menu items (Create)
+│       │       ├── EditMenuServlet.java        # Manages menu modifications (Update)
+│       │       ├── DeleteMenuServlet.java      # Removes menu items (Delete)
+│       │       ├── StatsServlet.java           # Compiles menu database metrics (Read)
+│       │       ├── OrderServlet.java           # Receives client orders (Create)
+│       │       └── OrderManagementServlet.java # Queue management console (Read / Update / Delete)
 │       └── webapp/
 │           ├── WEB-INF/
 │           │   ├── lib/
 │           │   │   └── mysql-connector-j-8.3.0.jar
-│           │   └── web.xml                 # Central deployment descriptor & DB configuration
-│           └── index.html                  # Beautiful admin login page
+│           │   └── web.xml                     # Deployment descriptor (Parameters, Filters, Mappings)
+│           ├── index.html                      # Glassmorphic admin login page
+│           └── signup.html                     # Beautiful admin registration portal
 └── README.md
 ```
