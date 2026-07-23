@@ -19,14 +19,7 @@ public class MenuServlet extends HttpServlet {
     protected void doPost(HttpServletRequest request, HttpServletResponse response) 
             throws ServletException, IOException {
         
-        // 1. Session Verification
-        HttpSession session = request.getSession(false);
-        if (session == null || session.getAttribute("adminUser") == null) {
-            response.sendRedirect("index.html?error=unauthorized");
-            return;
-        }
-
-        // 2. Read Parameters
+        // 1. Read Parameters
         String item = request.getParameter("item");
         String priceStr = request.getParameter("price");
         String desc = request.getParameter("desc");

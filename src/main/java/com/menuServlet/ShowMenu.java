@@ -14,7 +14,7 @@ import javax.servlet.http.HttpSession;
 
 /**
  * Servlet presenting the BrewBite Admin Dashboard.
- * Integrates: Session Verification, Inline Add Form, Delete Operations, and Dynamic Price Filtering.
+ * Integrates: Stats and Order Management inclusion, and CRUD + Order simulation UI.
  */
 public class ShowMenu extends HttpServlet {
     private static final long serialVersionUID = 1L;
@@ -22,15 +22,10 @@ public class ShowMenu extends HttpServlet {
     protected void doGet(HttpServletRequest request, HttpServletResponse response) 
             throws ServletException, IOException {
         
-        // 1. Session Verification
+        // 1. Session Retrieval (Validation is handled centrally by AuthFilter)
         HttpSession session = request.getSession(false);
-        if (session == null || session.getAttribute("adminUser") == null) {
-            response.sendRedirect("index.html?error=unauthorized");
-            return;
-        }
+        String adminUser = (session != null) ? (String) session.getAttribute("adminUser") : "Admin";
         
-        String adminUser = (String) session.getAttribute("adminUser");
-
         // 2. Fetch price filters if submitted
         String minPriceStr = request.getParameter("minPrice");
         String maxPriceStr = request.getParameter("maxPrice");
@@ -49,11 +44,36 @@ public class ShowMenu extends HttpServlet {
             // Silently ignore format issues for dynamic fallback
         }
 
-        // 3. Database Configurations
+        // 3. Database Configurations & Cafe Branding from ServletContext parameters
         String driver = getServletContext().getInitParameter("Driver");
         String url = getServletContext().getInitParameter("url");
         String dbUser = getServletContext().getInitParameter("user");
         String dbPass = getServletContext().getInitParameter("pass");
+        String cafeName = getServletContext().getInitParameter("cafeName");
+        if (cafeName == null) cafeName = "BrewBite Café";
+
+        // Retrieve global traffic count from ServletContext attributes
+        java.util.concurrent.atomic.AtomicInteger hitCounter = 
+                (java.util.concurrent.atomic.AtomicInteger) getServletContext().getAttribute("requestCount");
+        int totalHits = (hitCounter != null) ? hitCounter.get() : 0;
+
+        // Fetch menu list for ordering dropdown
+        StringBuilder optionsHtml = new StringBuilder();
+        try {
+            Class.forName(driver);
+            try (Connection conn = DriverManager.getConnection(url, dbUser, dbPass);
+                 PreparedStatement pstmt = conn.prepareStatement("SELECT id, Item, price FROM menu ORDER BY Item")) {
+                try (ResultSet rs = pstmt.executeQuery()) {
+                    while (rs.next()) {
+                        optionsHtml.append("<option value='").append(rs.getInt("id")).append("'>")
+                                   .append(rs.getString("Item")).append(" (₹").append(rs.getInt("price")).append(")")
+                                   .append("</option>");
+                    }
+                }
+            }
+        } catch (Exception e) {
+            optionsHtml.append("<option value=''>Error loading items</option>");
+        }
 
         response.setContentType("text/html;charset=UTF-8");
         PrintWriter out = response.getWriter();
@@ -64,7 +84,7 @@ public class ShowMenu extends HttpServlet {
         out.println("<head>");
         out.println("    <meta charset='UTF-8'>");
         out.println("    <meta name='viewport' content='width=device-width, initial-scale=1.0'>");
-        out.println("    <title>BrewBite - Admin Dashboard</title>");
+        out.println("    <title>" + cafeName + " - Admin Dashboard</title>");
         out.println("    <link href='https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;600;700&display=swap' rel='stylesheet'>");
         
         // Inject Custom Styles
@@ -98,6 +118,8 @@ public class ShowMenu extends HttpServlet {
         out.println("        .container { max-width: 1200px; margin: 30px auto; padding: 0 20px; }");
         out.println("        .dashboard-grid { display: grid; grid-template-columns: 1fr; gap: 30px; }");
         out.println("        @media (min-width: 960px) { .dashboard-grid { grid-template-columns: 360px 1fr; } }");
+        out.println("        .left-column-wrapper { display: flex; flex-direction: column; gap: 30px; }");
+        out.println("        .right-column-wrapper { display: flex; flex-direction: column; gap: 30px; }");
         
         // Cards
         out.println("        .card { background: var(--card-bg); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 20px; padding: 24px; box-shadow: var(--shadow); }");
@@ -128,15 +150,18 @@ public class ShowMenu extends HttpServlet {
         out.println("        tr:hover { background-color: rgba(255, 255, 255, 0.9); }");
         out.println("        .dish-id { font-weight: 600; color: var(--primary-light); }");
         out.println("        .dish-name { font-weight: 600; color: var(--primary-dark); font-family: 'Outfit', sans-serif; font-size: 15px; }");
-        out.println("        .dish-price { font-weight: 700; color: #28a745; }");
+        out.println("        .dish-price { font-weight: 700; color: #2a9d8f; }");
         out.println("        .dish-desc { color: var(--text-light); max-width: 250px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }");
         out.println("        .btn-delete { color: #e63946; background: rgba(230, 57, 70, 0.05); border: 1px solid rgba(230, 57, 70, 0.1); border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: none; transition: all 0.2s; display: inline-block; }");
         out.println("        .btn-delete:hover { background: #e63946; color: white; border-color: #e63946; }");
+        out.println("        .btn-edit { color: #2a9d8f; background: rgba(42, 157, 143, 0.05); border: 1px solid rgba(42, 157, 143, 0.15); border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: none; transition: all 0.2s; display: inline-block; }");
+        out.println("        .btn-edit:hover { background: #2a9d8f; color: white; border-color: #2a9d8f; }");
         out.println("        .empty-state { text-align: center; padding: 40px; color: var(--text-light); }");
         
         // Banner Messages
         out.println("        .alert { padding: 12px 18px; border-radius: 12px; font-size: 14px; font-weight: 500; margin-bottom: 24px; animation: slideDown 0.3s ease-out; }");
         out.println("        .alert-success { background: rgba(40, 167, 69, 0.1); border: 1px solid rgba(40, 167, 69, 0.3); color: #28a745; }");
+        out.println("        .alert-info { background: rgba(42, 157, 143, 0.1); border: 1px solid rgba(42, 157, 143, 0.3); color: #2a9d8f; }");
         out.println("        .alert-deleted { background: rgba(253, 126, 20, 0.1); border: 1px solid rgba(253, 126, 20, 0.3); color: #fd7e14; }");
         out.println("        @keyframes slideDown { from { transform: translateY(-15px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }");
         out.println("    </style>");
@@ -146,7 +171,7 @@ public class ShowMenu extends HttpServlet {
         // Navigation bar
         out.println("    <nav class='navbar'>");
         out.println("        <div class='logo'>");
-        out.println("            <span class='logo-icon'>☕</span> BrewBite");
+        out.println("            <span class='logo-icon'>☕</span> " + cafeName);
         out.println("        </div>");
         out.println("        <div class='admin-meta'>");
         out.println("            <span>Logged in: <span class='admin-name'>" + adminUser + "</span></span>");
@@ -158,55 +183,101 @@ public class ShowMenu extends HttpServlet {
         
         // Display toast alerts based on status
         String success = request.getParameter("success");
+        String error = request.getParameter("error");
         if ("added".equals(success)) {
             out.println("        <div class='alert alert-success'>✔ New dish successfully added to the menu board.</div>");
         } else if ("deleted".equals(success)) {
             out.println("        <div class='alert alert-deleted'>✔ Dish was successfully deleted.</div>");
+        } else if ("updated".equals(success)) {
+            out.println("        <div class='alert alert-success'>✔ Menu item was successfully updated.</div>");
+        } else if ("order_placed".equals(success)) {
+            out.println("        <div class='alert alert-success'>✔ Simulated order placed successfully! Check active orders below.</div>");
+        } else if ("order_updated".equals(success)) {
+            out.println("        <div class='alert alert-info'>✔ Kitchen orders queue updated successfully.</div>");
+        }
+        
+        if ("not_found".equals(error)) {
+            out.println("        <div class='alert alert-deleted'>❌ Item not found.</div>");
+        } else if ("db_error".equals(error)) {
+            out.println("        <div class='alert alert-deleted'>❌ Database transaction error occurred.</div>");
         }
         
         out.println("        <div class='dashboard-grid'>");
         
-        // Left Column: Add Dish Card
-        out.println("            <div class='card'>");
-        out.println("                <h2 class='card-title'><span>🍳</span> Add New Dish</h2>");
-        out.println("                <form action='insert-menu' method='post'>");
-        out.println("                    <div class='form-group'>");
-        out.println("                        <label for='item'>Dish Name</label>");
-        out.println("                        <input type='text' id='item' name='item' class='form-control' placeholder='e.g. Ginger Chai' required>");
-        out.println("                    </div>");
-        out.println("                    <div class='form-group'>");
-        out.println("                        <label for='price'>Price (₹)</label>");
-        out.println("                        <input type='number' id='price' name='price' class='form-control' placeholder='e.g. 30' min='1' required>");
-        out.println("                    </div>");
-        out.println("                    <div class='form-group'>");
-        out.println("                        <label for='desc'>Description</label>");
-        out.println("                        <textarea id='desc' name='desc' class='form-control' rows='4' placeholder='Short description of ingredients/preparation...'></textarea>");
-        out.println("                    </div>");
-        out.println("                    <button type='submit' class='btn-submit'>Add to Menu</button>");
-        out.println("                </form>");
-        out.println("            </div>");
+        // Left Column: Stats card & Add Dish Card & Simulated order placement
+        out.println("            <div class='left-column-wrapper'>");
         
-        // Right Column: Filters and Table list
-        out.println("            <div class='card'>");
-        out.println("                <h2 class='card-title'><span>📋</span> Active Menu Board</h2>");
+        // Include Stats widget via RequestDispatcher
+        request.getRequestDispatcher("/stats").include(request, response);
+        
+        // Add Dish card
+        out.println("                <div class='card'>");
+        out.println("                    <h2 class='card-title'><span>🍳</span> Add New Dish</h2>");
+        out.println("                    <form action='insert-menu' method='post'>");
+        out.println("                        <div class='form-group'>");
+        out.println("                            <label for='item'>Dish Name</label>");
+        out.println("                            <input type='text' id='item' name='item' class='form-control' placeholder='e.g. Ginger Chai' required>");
+        out.println("                        </div>");
+        out.println("                        <div class='form-group'>");
+        out.println("                            <label for='price'>Price (₹)</label>");
+        out.println("                            <input type='number' id='price' name='price' class='form-control' placeholder='e.g. 30' min='1' required>");
+        out.println("                        </div>");
+        out.println("                        <div class='form-group'>");
+        out.println("                            <label for='desc'>Description</label>");
+        out.println("                            <textarea id='desc' name='desc' class='form-control' rows='4' placeholder='Short description of ingredients/preparation...'></textarea>");
+        out.println("                        </div>");
+        out.println("                        <button type='submit' class='btn-submit'>Add to Menu</button>");
+        out.println("                    </form>");
+        out.println("                </div>");
+        
+        // Simulate Order Placement Card
+        out.println("                <div class='card'>");
+        out.println("                    <h2 class='card-title'><span>🛒</span> Simulate Order</h2>");
+        out.println("                    <form action='place-order' method='post'>");
+        out.println("                        <div class='form-group'>");
+        out.println("                            <label for='customerName'>Customer Name</label>");
+        out.println("                            <input type='text' id='customerName' name='customerName' class='form-control' placeholder='e.g. John Doe' required>");
+        out.println("                        </div>");
+        out.println("                        <div class='form-group'>");
+        out.println("                            <label for='itemId'>Select Dish</label>");
+        out.println("                            <select id='itemId' name='itemId' class='form-control' required>");
+        out.println(optionsHtml.toString());
+        out.println("                            </select>");
+        out.println("                        </div>");
+        out.println("                        <div class='form-group'>");
+        out.println("                            <label for='quantity'>Quantity</label>");
+        out.println("                            <input type='number' id='quantity' name='quantity' class='form-control' value='1' min='1' required>");
+        out.println("                        </div>");
+        out.println("                        <button type='submit' class='btn-submit' style='background: var(--primary-light);'>Place Simulated Order</button>");
+        out.println("                    </form>");
+        out.println("                </div>");
+
+        out.println("            </div>"); // End Left Column
+        
+        // Right Column: Filters, Active menu items list, and Active orders
+        out.println("            <div class='right-column-wrapper'>");
+        
+        // Menu list card
+        out.println("                <div class='card'>");
+        out.println("                    <h2 class='card-title'><span>📋</span> Active Menu Board</h2>");
         
         // Dynamic Filter Form
-        out.println("                <form action='view-menu' method='get' class='filter-row'>");
-        out.println("                    <div class='filter-group'>");
-        out.println("                        <label for='minPrice'>Min Price (₹)</label>");
-        out.println("                        <input type='number' id='minPrice' name='minPrice' class='form-control' placeholder='Min' value='" + (minPrice != null ? minPrice : "") + "'>");
-        out.println("                    </div>");
-        out.println("                    <div class='filter-group'>");
-        out.println("                        <label for='maxPrice'>Max Price (₹)</label>");
-        out.println("                        <input type='number' id='maxPrice' name='maxPrice' class='form-control' placeholder='Max' value='" + (maxPrice != null ? maxPrice : "") + "'>");
-        out.println("                    </div>");
-        out.println("                    <div class='filter-buttons'>");
-        out.println("                        <button type='submit' class='btn-filter'>Filter</button>");
-        out.println("                        <a href='view-menu' class='btn-reset'>Reset</a>");
-        out.println("                    </div>");
-        out.println("                </form>");
-
-        // Execute Database Query
+        out.println("                    <form action='view-menu' method='get' class='filter-row'>");
+        out.println("                        <div class='filter-group'>");
+        out.println("                            <label for='minPrice'>Min Price (₹)</label>");
+        out.println("                            <input type='number' id='minPrice' name='minPrice' class='form-control' placeholder='Min' value='" + (minPrice != null ? minPrice : "") + "'>");
+        out.println("                        </div>");
+        out.println("                        <div class='filter-group'>");
+        out.println("                            <label for='maxPrice'>Max Price (₹)</label>");
+        out.println("                            <input type='number' id='maxPrice' name='maxPrice' class='form-control' placeholder='Max' value='" + (maxPrice != null ? maxPrice : "") + "'>");
+        out.println("                        </div>");
+        out.println("                        <div class='filter-buttons'>");
+        out.println("                            <button type='submit' class='btn-filter'>Filter</button>");
+        out.println("                            <a href='view-menu' class='btn-reset'>Reset</a>");
+        out.println("                        </div>");
+        out.println("                    </form>");
+    
+        // Execute Database Query for menu items
         String sql = "SELECT * FROM menu";
         boolean filtered = (minPrice != null && maxPrice != null);
         if (filtered) {
@@ -225,18 +296,18 @@ public class ShowMenu extends HttpServlet {
                 }
 
                 try (ResultSet rs = pstmt.executeQuery()) {
-                    out.println("                <div class='table-responsive'>");
-                    out.println("                    <table>");
-                    out.println("                        <thead>");
-                    out.println("                            <tr>");
-                    out.println("                                <th style='width: 10%'>ID</th>");
-                    out.println("                                <th style='width: 35%'>Dish Name</th>");
-                    out.println("                                <th style='width: 15%'>Price</th>");
-                    out.println("                                <th style='width: 30%'>Description</th>");
-                    out.println("                                <th style='width: 10%; text-align: center;'>Action</th>");
-                    out.println("                            </tr>");
-                    out.println("                        </thead>");
-                    out.println("                        <tbody>");
+                    out.println("                    <div class='table-responsive'>");
+                    out.println("                        <table>");
+                    out.println("                            <thead>");
+                    out.println("                                <tr>");
+                    out.println("                                    <th style='width: 10%'>ID</th>");
+                    out.println("                                    <th style='width: 35%'>Dish Name</th>");
+                    out.println("                                    <th style='width: 15%'>Price</th>");
+                    out.println("                                    <th style='width: 25%'>Description</th>");
+                    out.println("                                    <th style='width: 15%; text-align: center;'>Actions</th>");
+                    out.println("                                </tr>");
+                    out.println("                            </thead>");
+                    out.println("                            <tbody>");
 
                     boolean hasData = false;
                     while (rs.next()) {
@@ -247,40 +318,55 @@ public class ShowMenu extends HttpServlet {
                         String desc = rs.getString("description");
                         if (desc == null) desc = "-";
 
-                        out.println("                            <tr>");
-                        out.println("                                <td class='dish-id'>#" + id + "</td>");
-                        out.println("                                <td class='dish-name'>" + name + "</td>");
-                        out.println("                                <td class='dish-price'>₹" + price + "</td>");
-                        out.println("                                <td class='dish-desc' title='" + desc.replace("'", "&#39;") + "'>" + desc + "</td>");
-                        out.println("                                <td style='text-align: center;'>");
-                        out.println("                                    <a href='delete-menu?id=" + id + "' class='btn-delete' onclick=\"return confirm('Are you sure you want to delete this item?');\">Delete</a>");
-                        out.println("                                </td>");
-                        out.println("                            </tr>");
+                        out.println("                                <tr>");
+                        out.println("                                    <td class='dish-id'>#" + id + "</td>");
+                        out.println("                                    <td class='dish-name'>" + name + "</td>");
+                        out.println("                                    <td class='dish-price'>₹" + price + "</td>");
+                        out.println("                                    <td class='dish-desc' title='" + desc.replace("'", "&#39;") + "'>" + desc + "</td>");
+                        out.println("                                    <td style='text-align: center;'>");
+                        out.println("                                        <div style='display: flex; gap: 6px; justify-content: center;'>");
+                        out.println("                                            <a href='edit-menu?id=" + id + "' class='btn-edit'>Edit</a>");
+                        out.println("                                            <a href='delete-menu?id=" + id + "' class='btn-delete' onclick=\"return confirm('Are you sure you want to delete this item?');\">Delete</a>");
+                        out.println("                                        </div>");
+                        out.println("                                    </td>");
+                        out.println("                                </tr>");
                     }
 
                     if (!hasData) {
-                        out.println("                            <tr>");
-                        out.println("                                <td colspan='5' class='empty-state'>");
-                        out.println("                                    🍳 No dishes found. " + (filtered ? "Try resetting the filters." : "Start by adding one on the left!"));
-                        out.println("                                </td>");
-                        out.println("                            </tr>");
+                        out.println("                                <tr>");
+                        out.println("                                    <td colspan='5' class='empty-state'>");
+                        out.println("                                        🍳 No dishes found. " + (filtered ? "Try resetting the filters." : "Start by adding one on the left!"));
+                        out.println("                                    </td>");
+                        out.println("                                </tr>");
                     }
 
-                    out.println("                        </tbody>");
-                    out.println("                    </table>");
-                    out.println("                </div>");
+                    out.println("                            </tbody>");
+                    out.println("                        </table>");
+                    out.println("                    </div>");
                 }
             }
         } catch (Exception e) {
             e.printStackTrace();
-            out.println("                <div style='color: red; padding: 20px; border: 1px solid rgba(230,57,70,0.2); border-radius:10px; background: rgba(230,57,70,0.05);'>");
-            out.println("                    <strong>Database connection error:</strong> " + e.getMessage());
-            out.println("                    <p style='margin-top: 10px; font-size: 13px;'>Ensure MySQL service is running and table exists. See README.md for schema instructions.</p>");
-            out.println("                </div>");
+            out.println("                    <div style='color: red; padding: 20px; border: 1px solid rgba(230,57,70,0.2); border-radius:10px; background: rgba(230,57,70,0.05);'>");
+            out.println("                        <strong>Database connection error:</strong> " + e.getMessage());
+            out.println("                        <p style='margin-top: 10px; font-size: 13px;'>Ensure MySQL service is running. See README.md for instructions.</p>");
+            out.println("                    </div>");
         }
-
+        
+        out.println("                </div>"); // End active menu card
+        
+        // Include Kitchen Orders Management section via RequestDispatcher
+        request.getRequestDispatcher("/orders").include(request, response);
+        
         out.println("            </div>"); // End Right Column
+        
         out.println("        </div>"); // End Grid
+        
+        // Global Footer
+        out.println("        <footer style='text-align: center; margin-top: 50px; font-size: 13px; color: #8a7060; border-top: 1px solid rgba(127, 85, 57, 0.1); padding-top: 20px;'>");
+        out.println("            ☕ <strong>&copy; 2026 " + cafeName + "</strong> | System Traffic: " + totalHits + " Hits | <a href='about' style='color: #7f5539; text-decoration: none; font-weight: 600;'>About Cafe Details</a>");
+        out.println("        </footer>");
+        
         out.println("    </div>"); // End Container
         out.println("</body>");
         out.println("</html>");

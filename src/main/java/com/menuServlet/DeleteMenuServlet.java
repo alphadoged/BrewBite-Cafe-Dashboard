@@ -19,14 +19,7 @@ public class DeleteMenuServlet extends HttpServlet {
     protected void doGet(HttpServletRequest request, HttpServletResponse response) 
             throws ServletException, IOException {
         
-        // 1. Session Verification
-        HttpSession session = request.getSession(false);
-        if (session == null || session.getAttribute("adminUser") == null) {
-            response.sendRedirect("index.html?error=unauthorized");
-            return;
-        }
-
-        // 2. Read ID Parameter
+        // 1. Read ID Parameter
         String idStr = request.getParameter("id");
         if (idStr == null || idStr.trim().isEmpty()) {
             response.sendRedirect("view-menu");

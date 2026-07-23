@@ -36,6 +36,45 @@
     <param-value>tiger@2001</param-value>
   </context-param>
 
+  <!-- Global Cafe Branding Context Parameters -->
+  <context-param>
+    <description>Cafe Branding Name</description>
+    <param-name>cafeName</param-name>
+    <param-value>BrewBite Café &amp; Bistro</param-value>
+  </context-param>
+  
+  <context-param>
+    <description>Support Contact Email</description>
+    <param-name>supportEmail</param-name>
+    <param-value>support@brewbite.com</param-value>
+  </context-param>
+
+  <!-- Request Logging Filter -->
+  <filter>
+    <filter-name>RequestLoggingFilter</filter-name>
+    <filter-class>com.menuServlet.RequestLoggingFilter</filter-class>
+  </filter>
+  <filter-mapping>
+    <filter-name>RequestLoggingFilter</filter-name>
+    <url-pattern>/*</url-pattern>
+  </filter-mapping>
+
+  <!-- Authorization Filter -->
+  <filter>
+    <filter-name>AuthFilter</filter-name>
+    <filter-class>com.menuServlet.AuthFilter</filter-class>
+  </filter>
+  <filter-mapping>
+    <filter-name>AuthFilter</filter-name>
+    <url-pattern>/view-menu</url-pattern>
+    <url-pattern>/insert-menu</url-pattern>
+    <url-pattern>/delete-menu</url-pattern>
+    <url-pattern>/edit-menu</url-pattern>
+    <url-pattern>/orders</url-pattern>
+    <url-pattern>/stats</url-pattern>
+    <url-pattern>/about</url-pattern>
+  </filter-mapping>
+
   <!-- Login Servlet -->
   <servlet>
     <servlet-name>LogInServlet</servlet-name>
@@ -94,6 +133,56 @@
   <servlet-mapping>
     <servlet-name>DeleteMenuServlet</servlet-name>
     <url-pattern>/delete-menu</url-pattern>
+  </servlet-mapping>
+
+  <!-- Edit Dish Servlet -->
+  <servlet>
+    <servlet-name>EditMenuServlet</servlet-name>
+    <servlet-class>com.menuServlet.EditMenuServlet</servlet-class>
+  </servlet>
+  <servlet-mapping>
+    <servlet-name>EditMenuServlet</servlet-name>
+    <url-pattern>/edit-menu</url-pattern>
+  </servlet-mapping>
+
+  <!-- Order Servlet -->
+  <servlet>
+    <servlet-name>OrderServlet</servlet-name>
+    <servlet-class>com.menuServlet.OrderServlet</servlet-class>
+  </servlet>
+  <servlet-mapping>
+    <servlet-name>OrderServlet</servlet-name>
+    <url-pattern>/place-order</url-pattern>
+  </servlet-mapping>
+
+  <!-- Order Management Servlet -->
+  <servlet>
+    <servlet-name>OrderManagementServlet</servlet-name>
+    <servlet-class>com.menuServlet.OrderManagementServlet</servlet-class>
+  </servlet>
+  <servlet-mapping>
+    <servlet-name>OrderManagementServlet</servlet-name>
+    <url-pattern>/orders</url-pattern>
+  </servlet-mapping>
+
+  <!-- Stats Servlet -->
+  <servlet>
+    <servlet-name>StatsServlet</servlet-name>
+    <servlet-class>com.menuServlet.StatsServlet</servlet-class>
+  </servlet>
+  <servlet-mapping>
+    <servlet-name>StatsServlet</servlet-name>
+    <url-pattern>/stats</url-pattern>
+  </servlet-mapping>
+
+  <!-- About Cafe Servlet -->
+  <servlet>
+    <servlet-name>AboutServlet</servlet-name>
+    <servlet-class>com.menuServlet.AboutServlet</servlet-class>
+  </servlet>
+  <servlet-mapping>
+    <servlet-name>AboutServlet</servlet-name>
+    <url-pattern>/about</url-pattern>
   </servlet-mapping>
 
 </web-app>
